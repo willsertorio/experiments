@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>BOMB MAZE — Level 1</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{background:#0b0e1a radial-gradient(1000px 600px at 50% -10%,#27305e 0%,#0b0e1a 55%);color:#eef1ff;font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:14px 10px 28px;overflow-x:hidden}
+  h1{font-size:clamp(26px,5vw,42px);letter-spacing:3px;font-weight:900;line-height:1;text-align:center}
+  h1 .b{color:#ffb02e;text-shadow:0 0 22px #ff7a00,0 3px 0 #7a2b00} h1 .m{color:#41d9ff;text-shadow:0 0 22px #0088ff,0 3px 0 #063a6b}
+  .sub{text-align:center;color:#9aa6d6;font-size:13px;letter-spacing:2.2px;margin:6px 0 12px;text-transform:uppercase}
+  #wrap{width:720px;max-width:96vw}
+  /* HUD */
+  #hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;margin-bottom:8px}
+  .card{background:linear-gradient(180deg,#1c2342,#12172e);border:1px solid #343d6e;border-radius:12px;padding:8px 12px;min-width:104px;flex:1;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+  .card small{display:block;font-size:10px;letter-spacing:1.6px;color:#8b96c8;text-transform:uppercase}
+  .card b{font-size:20px;line-height:1.1}
+  .hearts{color:#ff4d6d;font-size:18px;letter-spacing:2px}
+  #enemiesHud{display:flex;gap:6px;align-items:center;margin-top:2px}
+  .epip{display:flex;align-items:center;gap:5px;background:#0d1022;border:1px solid #2b3465;border-radius:999px;padding:3px 8px 3px 4px;font-size:11px;font-weight:700}
+  .dot{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.75);display:inline-block}
+  .epip.dead{opacity:.35;filter:grayscale(1);text-decoration:line-through}
+  #stage{position:relative;width:720px;max-width:96vw;margin:0 auto}
+  canvas{display:block;width:100%;height:auto;background:#171b10;border-radius:14px;border:3px solid #3a4270;box-shadow:0 18px 50px rgba(0,0,0,.6),0 0 0 4px #0a0d1d}
+  /* overlays */
+  .overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:rgba(6,8,20,.82);backdrop-filter:blur(3px);border-radius:14px;padding:24px;z-index:5}
+  .overlay.hidden{display:none}
+  .overlay h2{font-size:clamp(30px,6vw,52px);letter-spacing:2px;margin-bottom:8px}
+  .overlay p{color:#c6cdf2;max-width:520px;line-height:1.55;font-size:15px}
+  .bigbtn{margin-top:18px;background:linear-gradient(180deg,#ffc44d,#ff7b1c);color:#231100;border:0;border-radius:999px;padding:14px 34px;font-size:18px;font-weight:900;letter-spacing:1px;cursor:pointer;box-shadow:0 8px 0 #8a3c00,0 14px 26px rgba(0,0,0,.45);transition:.12s}
+  .bigbtn:hover{transform:translateY(-2px) scale(1.02)} .bigbtn:active{transform:translateY(5px);box-shadow:0 3px 0 #8a3c00}
+  .keys{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+  .key{background:#171d38;border:1px solid #39437a;border-bottom-width:3px;border-radius:8px;padding:6px 10px;font-size:12px;color:#dbe2ff}
+  .key b{color:#ffd166}
+  #toast{position:absolute;left:50%;top:14px;transform:translateX(-50%) translateY(-8px);background:rgba(10,12,28,.92);border:1px solid #ffd166;color:#ffe9a8;padding:8px 16px;border-radius:999px;font-weight:800;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:4;white-space:nowrap}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  /* bottom bar */
+  #bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .btn{flex:1;min-width:110px;background:#1b2142;color:#eef1ff;border:1px solid #3a4478;border-bottom:3px solid #3a4478;border-radius:10px;padding:10px;font-weight:800;cursor:pointer;font-size:14px}
+  .btn:hover{background:#252d58} .btn:active{transform:translateY(2px)}
+  #how{background:#12172e;border:1px solid #2c3566;border-radius:12px;padding:12px 14px;margin-top:10px;color:#aeb8e8;font-size:13px;line-height:1.6}
+  #how b{color:#fff} .lg{display:inline-flex;gap:5px;align-items:center;margin-right:10px}
+  .sw{width:14px;height:14px;border-radius:3px;display:inline-block;vertical-align:-2px;border:1px solid rgba(255,255,255,.35)}
+  /* touch */
+  #touch{display:none;margin-top:12px;justify-content:space-between;align-items:center;user-select:none}
+  .pad{display:grid;grid-template-columns:52px 52px 52px;grid-template-rows:52px 52px 52px;gap:4px}
+  .tbtn{background:rgba(255,255,255,.08);border:1px solid #46508c;border-radius:12px;color:#fff;font-size:20px;display:flex;align-items:center;justify-content:center;touch-action:none}
+  .tbtn:active{background:#ffb02e;color:#000}
+  #bombBtn{width:92px;height:92px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#666,#111 65%);border:3px solid #ffb02e;color:#fff;font-size:34px;box-shadow:0 8px 20px rgba(0,0,0,.5);touch-action:none}
+  #bombBtn:active{transform:scale(.93)}
+  @media (pointer:coarse){#touch{display:flex}}
+  @media(max-width:560px){.card{min-width:78px;padding:6px 8px}.card b{font-size:16px}}
+</style>
+</head>
+<body>
+<h1><span class="b">💣 BOMB</span> <span class="m">MAZE</span></h1>
+<div class="sub">Level 1 · Bomb your way out · Defeat all 3 enemies</div>
+
+<div id="wrap">
+  <div id="hud">
+    <div class="card"><small>❤ Lives</small><span class="hearts" id="lives">♥♥♥</span></div>
+    <div class="card"><small>💣 Bombs / Range</small><b id="pow">1 · 2</b></div>
+    <div class="card"><small>⏱ Time</small><b id="timer">3:00</b></div>
+    <div class="card" style="flex:1.6"><small>👾 Enemies left — <span id="left">3</span></small><div id="enemiesHud"></div></div>
+    <div class="card"><small>🏆 Score</small><b id="score">0</b></div>
+  </div>
+
+  <div id="stage">
+    <canvas id="game" width="720" height="624"></canvas>
+    <div id="toast"></div>
+
+    <div class="overlay" id="startScreen">
+      <div style="font-size:54px">💣🧱👾</div>
+      <h2>BOMB MAZE</h2>
+      <p>You are trapped in a maze with <b style="color:#fff">3 enemies</b>. Blast through the wooden crates to find them — then catch them in an explosion. Don't stand in the fire, not even your own!</p>
+      <div class="keys">
+        <span class="key"><b>W A S D / ←↑↓→</b> Move</span>
+        <span class="key"><b>SPACE</b> Drop Bomb</span>
+        <span class="key"><b>P</b> Pause</span><span class="key"><b>R</b> Restart</span>
+      </div>
+      <p style="margin-top:14px;font-size:13px">Pick up: 🔥 bigger blast &nbsp; 💣 extra bomb &nbsp; 👟 speed &nbsp; ❤️ extra life</p>
+      <button class="bigbtn" id="startBtn">▶ &nbsp;START LEVEL 1</button>
+    </div>
+
+    <div class="overlay hidden" id="endScreen">
+      <div id="endEmoji" style="font-size:54px">🏆</div>
+      <h2 id="endTitle">YOU WIN!</h2>
+      <p id="endText"></p>
+      <button class="bigbtn" id="againBtn">↻ &nbsp;PLAY AGAIN</button>
+    </div>
+
+    <div class="overlay hidden" id="pauseScreen">
+      <h2>⏸ PAUSED</h2><p>Take a breath. The bombs are waiting…</p>
+      <button class="bigbtn" id="resumeBtn">▶ &nbsp;RESUME</button>
+    </div>
+  </div>
+
+  <div id="bar">
+    <button class="btn" id="pauseBtn">⏸ Pause (P)</button>
+    <button class="btn" id="restartBtn">↻ Restart (R)</button>
+    <button class="btn" id="soundBtn">🔊 Sound: ON</button>
+  </div>
+
+  <div id="touch">
+    <div class="pad">
+      <div></div><div class="tbtn" data-dir="up">▲</div><div></div>
+      <div class="tbtn" data-dir="left">◀</div><div></div><div class="tbtn" data-dir="right">▶</div>
+      <div></div><div class="tbtn" data-dir="down">▼</div><div></div>
+    </div>
+    <button id="bombBtn">💣</button>
+  </div>
+
+  <div id="how">
+    <b>How to play:</b> Move with <b>WASD / Arrows</b>, drop bombs with <b>SPACE</b>. Bombs explode in a <b>+ cross</b> after 2 seconds.
+    <span class="lg"><span class="sw" style="background:#5a6270"></span> Stone = never breaks</span>
+    <span class="lg"><span class="sw" style="background:#b06a2c"></span> Crate = blast it!</span>
+    <span class="lg"><span class="sw" style="background:#ff5a2a"></span> Fire = deadly</span><br>
+    Enemies think for themselves: they blast crates, hunt you down, and run from bombs. Corner them, cut off their escape, and time your blast!
+  </div>
+</div>
+
+<script>
+"use strict";
+const cvs=document.getElementById('game'),ctx=cvs.getContext('2d');
+const TILE=48,COLS=15,ROWS=13,W=COLS*TILE,H=ROWS*TILE;
+const EMPTY=0,WALL=1,CRATE=2;
+
+/* ---------- audio ---------- */
+let AC=null,soundOn=true;
+function ac(){if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC;}
+function beep(f,d,type='square',v=.12,slide=0){if(!soundOn)return;try{const a=ac(),o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,a.currentTime);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),a.currentTime+d);g.gain.setValueAtTime(v,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+d);o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+d);}catch(e){}}
+function boomSound(){if(!soundOn)return;try{const a=ac(),len=a.sampleRate*.45,buf=a.createBuffer(1,len,a.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2);const s=a.createBufferSource();s.buffer=buf;const g=a.createGain();g.gain.value=.5;const f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=900;s.connect(f).connect(g).connect(a.destination);s.start();}catch(e){}beep(70,.4,'sine',.35,-40);}
+const sndPlace=()=>beep(180,.08,'square',.08,-60), sndPickup=()=>{beep(660,.09,'sine',.12);setTimeout(()=>beep(990,.12,'sine',.12),80)}, sndHit=()=>beep(220,.25,'sawtooth',.15,-140), sndDie=()=>{beep(400,.4,'sawtooth',.14,-320)};
+
+/* ---------- state ---------- */
+let grid,bombs,flames,powerups,particles,player,enemies,score,timeLeft,state,shake,lastTime,killMsgTimer;
+const keys={}; let touchDir=null;
+const ENEMY_DEFS=[
+ {name:'BLAZE',color:'#ff4757',dark:'#a41623',spawn:[13,1]},
+ {name:'VOLT', color:'#ffa502',dark:'#b26a00',spawn:[1,11]},
+ {name:'TOXIC',color:'#2ed573',dark:'#157347',spawn:[13,11]},
+];
+
+function tileKey(x,y){return x+','+y}
+function inBounds(x,y){return x>=0&&y>=0&&x<COLS&&y<ROWS}
+function bombAt(x,y){return bombs.find(b=>b.gx===x&&b.gy===y)}
+function isSolid(x,y,forEntity){
+  if(!inBounds(x,y))return true;
+  if(grid[y][x]!==EMPTY)return true;
+  const b=bombAt(x,y);
+  if(b&&!(forEntity&&b.pass.has(forEntity)))return true;
+  return false;
+}
+function flameAt(x,y){return flames.some(f=>f.gx===x&&f.gy===y)}
+
+function reset(){
+  grid=[];bombs=[];flames=[];powerups={};particles=[];score=0;timeLeft=180;shake=0;
+  for(let y=0;y<ROWS;y++){grid[y]=[];for(let x=0;x<COLS;x++){
+    if(x===0||y===0||x===COLS-1||y===ROWS-1)grid[y][x]=WALL;
+    else if(x%2===0&&y%2===0)grid[y][x]=WALL;
+    else grid[y][x]=EMPTY;
+  }}
+  const spawns=[[1,1],...ENEMY_DEFS.map(e=>e.spawn)];
+  const clear=new Set();
+  spawns.forEach(([sx,sy])=>{for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(Math.abs(dx)+Math.abs(dy)<=1)clear.add(tileKey(sx+dx,sy+dy));clear.add(tileKey(sx,sy));});
+  for(let y=1;y<ROWS-1;y++)for(let x=1;x<COLS-1;x++){
+    if(grid[y][x]===EMPTY&&!clear.has(tileKey(x,y))&&Math.random()<0.68)grid[y][x]=CRATE;
+  }
+  player=makeFighter(1,1,'#41d9ff','#0b6fa4','YOU',true);
+  player.hp=3;player.maxBombs=1;player.range=2;player.speed=172;
+  enemies=ENEMY_DEFS.map(d=>{const e=makeFighter(d.spawn[0],d.spawn[1],d.color,d.dark,d.name,false);e.hp=1;e.maxBombs=1;e.range=2;e.speed=132+Math.random()*22;e.think=0;e.path=[];e.bombCd=0;e.wanderDir=null;return e;});
+  updateHUD();
+}
+function makeFighter(gx,gy,color,dark,name,isPlayer){
+  return {x:gx*TILE+TILE/2,y:gy*TILE+TILE/2,gx,gy,color,dark,name,isPlayer,hp:1,maxBombs:1,range:2,speed:150,dir:'down',moving:false,anim:Math.random()*10,invuln:0,alive:true,deadTimer:0};
+}
+function tileOf(e){return {gx:Math.floor(e.x/TILE),gy:Math.floor(e.y/TILE)}}
+
+/* ---------- HUD / toast ---------- */
+const $=id=>document.getElementById(id);
+function updateHUD(){
+  $('lives').textContent=player?('♥'.repeat(Math.max(0,player.hp))+'♡'.repeat(Math.max(0,3-player.hp))):'';
+  if(player)$('pow').textContent=player.maxBombs+' · '+player.range;
+  $('score').textContent=score;
+  const left=enemies?enemies.filter(e=>e.alive).length:3;
+  $('left').textContent=left;
+  $('enemiesHud').innerHTML=enemies?enemies.map(e=>`<span class="epip ${e.alive?'':'dead'}"><span class="dot" style="background:${e.color}"></span>${e.name}</span>`).join(''):'';
+}
+let toastTO=null;
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTO);toastTO=setTimeout(()=>t.classList.remove('show'),1800);}
+
+/* ---------- bombs & explosions ---------- */
+function activeBombs(owner){return bombs.filter(b=>b.owner===owner).length}
+function placeBomb(e){
+  const {gx,gy}=tileOf(e);
+  if(bombAt(gx,gy)||activeBombs(e)>=e.maxBombs||!e.alive)return false;
+  const b={gx,gy,timer:2,range:e.range,owner:e,pass:new Set()};
+  // anyone currently standing here may walk off
+  [player,...enemies].forEach(f=>{if(f.alive&&tileOf(f).gx===gx&&tileOf(f).gy===gy)b.pass.add(f);});
+  bombs.push(b);sndPlace();
+  if(e.isPlayer===false)e.bombCd=1.4;
+  return true;
+}
+function blastTiles(b){
+  const tiles=[{gx:b.gx,gy:b.gy,dir:'c'}];let destroyed=[];
+  [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{
+    for(let i=1;i<=b.range;i++){
+      const x=b.gx+dx*i,y=b.gy+dy*i;
+      if(!inBounds(x,y)||grid[y][x]===WALL)break;
+      if(grid[y][x]===CRATE){tiles.push({gx:x,gy:y,dir:'end'});destroyed.push({gx:x,gy:y});break;}
+      tiles.push({gx:x,gy:y,dir:i===b.range?'end':'mid'});
+    }
+  });
+  return {tiles,destroyed};
+}
+function detonate(b){
+  bombs=bombs.filter(x=>x!==b);
+  const {tiles,destroyed}=blastTiles(b);
+  tiles.forEach(t=>flames.push({gx:t.gx,gy:t.gy,dir:t.dir,timer:.55,max:.55}));
+  destroyed.forEach(({gx,gy})=>{
+    grid[gy][gx]=EMPTY;score+=10;
+    spawnParticles(gx*TILE+24,gy*TILE+24,'#c47b35',16);spawnParticles(gx*TILE+24,gy*TILE+24,'#8a4d1a',10);
+    if(Math.random()<0.30){
+      const types=['fire','bomb','speed','life'];let tp=types[Math.floor(Math.random()*types.length)];
+      if(tp==='life'&&player.hp>=5)tp='fire';
+      powerups[tileKey(gx,gy)]={gx,gy,type:tp};
+    }
+  });
+  // chain other bombs
+  tiles.forEach(t=>{const ob=bombAt(t.gx,t.gy);if(ob&&ob.timer>0.08)ob.timer=0.08;});
+  shake=Math.min(14,shake+8);boomSound();updateHUD();
+}
+function dangerSet(){
+  const s=new Set();
+  bombs.forEach(b=>blastTiles(b).tiles.forEach(t=>s.add(tileKey(t.gx,t.gy))));
+  flames.forEach(f=>s.add(tileKey(f.gx,f.gy)));
+  return s;
+}
+function spawnParticles(x,y,color,n){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,sp=40+Math.random()*170;particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-30,life:.5+Math.random()*.5,max:.9,color,size:2+Math.random()*4});}}
+
+/* ---------- damage ---------- */
+function hitFighter(e){
+  if(!e.alive||e.invuln>0)return;
+  e.hp--;e.invuln=1.6;sndHit();
+  spawnParticles(e.x,e.y,e.color,22);
+  if(e.isPlayer){toast('💥 Ouch! '+e.hp+' '+(e.hp===1?'life':'lives')+' left');shake=Math.min(16,shake+10);updateHUD();if(e.hp<=0)kill(e);}
+  else kill(e);
+}
+function kill(e){
+  if(!e.alive)return;e.alive=false;e.deadTimer=.6;sndDie();spawnParticles(e.x,e.y,e.color,40);spawnParticles(e.x,e.y,'#ffffff',16);
+  if(e.isPlayer){endGame(false,'You were caught in an explosion. The maze claims another hero…');}
+  else{score+=200;toast('🎉 '+e.name+' is out!  +200');updateHUD();
+    if(enemies.every(x=>!x.alive))setTimeout(()=>endGame(true),700);}
+}
+
+/* ---------- movement ---------- */
+function moveFighter(e,dx,dy,dt){
+  e.moving=!!(dx||dy);
+  if(!e.moving)return;
+  if(Math.abs(dx)>Math.abs(dy))e.dir=dx>0?'right':'left';else if(dy)e.dir=dy>0?'down':'up';
+  const r=13;
+  let nx=e.x+dx*e.speed*dt;
+  if(!hitsWall(nx,e.y,r,e))e.x=nx;
+  let ny=e.y+dy*e.speed*dt;
+  if(!hitsWall(e.x,ny,r,e))e.y=ny;
+  e.x=Math.max(TILE+r,Math.min(W-r-1,e.x));e.y=Math.max(TILE+r,Math.min(H-r-1,e.y));
+  e.anim+=dt*10;
+  // refresh bomb pass-through
+  const t=tileOf(e);bombs.forEach(b=>{if(b.gx!==t.gx||b.gy!==t.gy)b.pass.delete(e);});
+}
+function hitsWall(cx,cy,r,e){
+  const pts=[[cx-r,cy-r],[cx+r,cy-r],[cx-r,cy+r],[cx+r,cy+r],[cx-r,cy],[cx+r,cy],[cx,cy-r],[cx,cy+r]];
+  return pts.some(([px,py])=>isSolid(Math.floor(px/TILE),Math.floor(py/TILE),e));
+}
+
+/* ---------- enemy AI ---------- */
+function bfsPath(sx,sy,goalTest,passCrates=false){
+  const q=[[sx,sy]],prev=new Map([[tileKey(sx,sy),null]]),dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+  while(q.length){const [x,y]=q.shift();
+    if(goalTest(x,y)&&!(x===sx&&y===sy)){let path=[],k=tileKey(x,y);while(k){const [px,py]=k.split(',').map(Number);path.unshift({gx:px,gy:py});k=prev.get(k);}return path.slice(1);}
+    for(const [dx,dy] of dirs){const nx=x+dx,ny=y+dy,k=tileKey(nx,ny);
+      if(prev.has(k)||!inBounds(nx,ny))continue;
+      if(grid[ny][nx]===WALL)continue;
+      if(grid[ny][nx]===CRATE&&!passCrates)continue;
+      if(bombAt(nx,ny))continue;
+      prev.set(k,tileKey(x,y));q.push([nx,ny]);}}
+  return null;
+}
+function adjacentToCrateOrPlayer(x,y,e){
+  return [[0,0],[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>{
+    const nx=x+dx,ny=y+dy;if(!inBounds(nx,ny))return false;
+    if(grid[ny][nx]===CRATE)return true;
+    const pt=tileOf(player);return player.alive&&pt.gx===nx&&pt.gy===ny;
+  });
+}
+function enemyThink(e,dt){
+  e.think-=dt;e.bombCd-=dt;
+  const {gx,gy}=tileOf(e),danger=dangerSet();
+  const inDanger=danger.has(tileKey(gx,gy));
+  // decide path periodically or when path finished / in danger
+  if(e.think<=0||inDanger||!e.path||e.path.length===0){
+    e.think=0.18;
+    if(inDanger||bombs.some(b=>Math.abs(b.gx-gx)+Math.abs(b.gy-gy)<=1&&danger.has(tileKey(gx,gy)))){
+      const safe=bfsPath(gx,gy,(x,y)=>!danger.has(tileKey(x,y)));
+      e.path=safe||[];
+    } else if(adjacentToCrateOrPlayer(gx,gy,e)&&e.bombCd<=0){
+      if(placeBomb(e)){const safe=bfsPath(gx,gy,(x,y)=>!dangerSet().has(tileKey(x,y)));e.path=safe||[];return;}
+    } else {
+      // hunt player if reachable, otherwise wander toward a crate
+      let path=null;
+      if(player.alive&&Math.random()<0.75){const pt=tileOf(player);path=bfsPath(gx,gy,(x,y)=>x===pt.gx&&y===pt.gy);}
+      if(!path)path=bfsPath(gx,gy,(x,y)=>adjacentToCrateOrPlayer(x,y,e));
+      if(!path||path.length===0){const opts=[[1,0],[-1,0],[0,1],[0,-1]].filter(([dx,dy])=>inBounds(gx+dx,gy+dy)&&grid[gy+dy][gx+dx]===EMPTY&&!bombAt(gx+dx,gy+dy));if(opts.length){const [dx,dy]=opts[Math.floor(Math.random()*opts.length)];path=[{gx:gx+dx,gy:gy+dy}];}}
+      // avoid stepping into danger unless no choice
+      if(path&&path.length&&danger.has(tileKey(path[0].gx,path[0].gy))){
+        const safe=bfsPath(gx,gy,(x,y)=>!danger.has(tileKey(x,y)));e.path=safe||[];
+      } else e.path=path||[];
+    }
+  }
+  // follow path
+  if(e.path&&e.path.length){
+    const target=e.path[0],tx=target.gx*TILE+24,ty=target.gy*TILE+24;
+    const dx=tx-e.x,dy=ty-e.y;
+    if(Math.hypot(dx,dy)<5){e.x=tx;e.y=ty;e.path.shift();moveFighter(e,0,0,dt);}
+    else{const m=Math.hypot(dx,dy);moveFighter(e,dx/m,dy/m,dt);}
+  } else moveFighter(e,0,0,dt);
+}
+
+/* ---------- update ---------- */
+function update(dt){
+  if(state!=='playing')return;
+  timeLeft-=dt;
+  if(timeLeft<=0){timeLeft=0;endGame(false,'⏰ Time up! The enemies survived the maze.');}
+  $('timer').textContent=Math.floor(timeLeft/60)+':'+String(Math.floor(timeLeft%60)).padStart(2,'0');
+  if(timeLeft<30)$('timer').style.color='#ff5a5a';else $('timer').style.color='';
+
+  // player input
+  let dx=0,dy=0;
+  if(keys.ArrowLeft||keys.KeyA||touchDir==='left')dx=-1;
+  else if(keys.ArrowRight||keys.KeyD||touchDir==='right')dx=1;
+  if(keys.ArrowUp||keys.KeyW||touchDir==='up')dy=-1;
+  else if(keys.ArrowDown||keys.KeyS||touchDir==='down')dy=1;
+  if(player.alive)moveFighter(player,dx,dy,dt);
+
+  enemies.forEach(e=>{if(e.alive)enemyThink(e,dt);});
+
+  // bombs
+  [...bombs].forEach(b=>{b.timer-=dt;if(b.timer<=0)detonate(b);});
+  // flames
+  flames.forEach(f=>f.timer-=dt);flames=flames.filter(f=>f.timer>0);
+  // damage from flames
+  [player,...enemies].forEach(e=>{if(e.alive&&e.invuln<=0){const t=tileOf(e);if(flameAt(t.gx,t.gy))hitFighter(e);}if(e.invuln>0)e.invuln-=dt;});
+  // powerups
+  if(player.alive){const t=tileOf(player),k=tileKey(t.gx,t.gy),p=powerups[k];
+    if(p){delete powerups[k];sndPickup();
+      if(p.type==='fire'){player.range=Math.min(6,player.range+1);toast('🔥 Blast range up!');score+=25;}
+      if(p.type==='bomb'){player.maxBombs=Math.min(5,player.maxBombs+1);toast('💣 Extra bomb!');score+=25;}
+      if(p.type==='speed'){player.speed=Math.min(260,player.speed+24);toast('👟 Speed up!');score+=25;}
+      if(p.type==='life'){player.hp=Math.min(5,player.hp+1);toast('❤️ Extra life!');score+=50;}
+      updateHUD();}}
+  // particles
+  particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=180*dt;p.life-=dt;});
+  particles=particles.filter(p=>p.life>0);
+  if(shake>0)shake=Math.max(0,shake-dt*30);
+}
+
+/* ---------- drawing ---------- */
+function draw(){
+  ctx.save();ctx.clearRect(0,0,W,H);
+  if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+  // floor & tiles
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
+    const px=x*TILE,py=y*TILE,t=grid[y][x];
+    ctx.fillStyle=(x+y)%2===0?'#3f7a34':'#39702e';ctx.fillRect(px,py,TILE,TILE);
+    ctx.fillStyle='rgba(255,255,255,.04)';ctx.fillRect(px,py,TILE,3);
+    if(t===WALL){
+      ctx.fillStyle='#596273';ctx.fillRect(px,py,TILE,TILE);
+      ctx.fillStyle='#767f92';ctx.fillRect(px+3,py+3,TILE-6,TILE-10);
+      ctx.fillStyle='#454c5e';ctx.fillRect(px+3,py+TILE-9,TILE-6,6);
+      ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(px+7,py+6,12,4);
+    }else if(t===CRATE){
+      ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(px+3,py+6,TILE-4,TILE-4);
+      ctx.fillStyle='#b06a2c';ctx.fillRect(px+2,py+2,TILE-4,TILE-4);
+      ctx.strokeStyle='#6e3d12';ctx.lineWidth=3;ctx.strokeRect(px+5,py+5,TILE-10,TILE-10);
+      ctx.beginPath();ctx.moveTo(px+5,py+5);ctx.lineTo(px+TILE-5,py+TILE-5);ctx.moveTo(px+TILE-5,py+5);ctx.lineTo(px+5,py+TILE-5);ctx.stroke();
+      ctx.fillStyle='rgba(255,255,255,.15)';ctx.fillRect(px+4,py+4,TILE-8,5);
+    }
+  }
+  // powerups
+  const bob=Math.sin(performance.now()/250)*3;
+  Object.values(powerups).forEach(p=>{
+    const cx=p.gx*TILE+24,cy=p.gy*TILE+24+bob;
+    ctx.beginPath();ctx.arc(cx,cy,15,0,7);ctx.fillStyle='#fff3b0';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#ff9f1a';ctx.stroke();
+    ctx.font='17px serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText({fire:'🔥',bomb:'💣',speed:'👟',life:'❤️'}[p.type],cx,cy+1);
+  });
+  // bombs
+  bombs.forEach(b=>{
+    const cx=b.gx*TILE+24,cy=b.gy*TILE+26,pulse=1+Math.sin(performance.now()/70)*0.08*(2.2-b.timer),r=16*pulse;
+    ctx.beginPath();ctx.ellipse(cx,cy+13,13,4,0,0,7);ctx.fillStyle='rgba(0,0,0,.3)';ctx.fill();
+    const g=ctx.createRadialGradient(cx-6,cy-7,2,cx,cy,r+4);g.addColorStop(0,'#777');g.addColorStop(.4,'#222');g.addColorStop(1,'#000');
+    ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fillStyle=g;ctx.fill();
+    ctx.fillStyle='#8a5a2b';ctx.fillRect(cx-3,cy-r-6,6,7);
+    const spark=b.timer<0.4||Math.floor(performance.now()/120)%2===0;
+    ctx.font=(spark?'16px':'12px')+' serif';ctx.textAlign='center';ctx.fillText('✨',cx+8,cy-r-6);
+    if(b.timer<1){ctx.beginPath();ctx.arc(cx,cy,r+3,0,7);ctx.strokeStyle='rgba(255,60,40,.7)';ctx.lineWidth=2;ctx.stroke();}
+  });
+  // flames
+  flames.forEach(f=>{
+    const a=f.timer/f.max,cx=f.gx*TILE+24,cy=f.gy*TILE+24;
+    const r=22*(1.1-a*0.25);
+    const g=ctx.createRadialGradient(cx,cy,2,cx,cy,r);
+    g.addColorStop(0,'rgba(255,255,200,'+(0.95*a+.2)+')');g.addColorStop(.45,'rgba(255,140,0,'+(0.9*a+.1)+')');g.addColorStop(1,'rgba(255,40,0,0)');
+    ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fillStyle=g;ctx.fill();
+    ctx.font='20px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('🔥',cx,cy);
+  });
+  // fighters sorted by y
+  const all=[player,...enemies].filter(e=>e).sort((a,b)=>a.y-b.y);
+  all.forEach(e=>drawFighter(e));
+  // particles
+  particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.color;ctx.fillRect(p.x-p.size/2,p.y-p.size/2,p.size,p.size);});
+  ctx.globalAlpha=1;ctx.restore();
+  // vignette
+  const v=ctx.createRadialGradient(W/2,H/2,H/3,W/2,H/2,W/1.2);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.28)');ctx.fillStyle=v;ctx.fillRect(0,0,W,H);
+}
+function drawFighter(e){
+  if(!e.alive&&e.deadTimer<=0)return;
+  if(!e.alive)e.deadTimer-=0.016;
+  const blink=e.invuln>0&&Math.floor(performance.now()/90)%2===0;
+  ctx.save();ctx.globalAlpha=blink?0.35:(!e.alive?Math.max(0,e.deadTimer):1);
+  // shadow
+  ctx.beginPath();ctx.ellipse(e.x,e.y+16,14,5,0,0,7);ctx.fillStyle='rgba(0,0,0,.35)';ctx.fill();
+  const bounce=e.moving?Math.abs(Math.sin(e.anim))*3:Math.sin(performance.now()/400+e.anim)*1.2;
+  const y=e.y-bounce;
+  // feet
+  ctx.fillStyle='#22263a';
+  const step=e.moving?Math.sin(e.anim)*6:0;
+  ctx.beginPath();ctx.ellipse(e.x-7,e.y+15+Math.max(0,step),5,3.5,0,0,7);ctx.ellipse(e.x+7,e.y+15+Math.max(0,-step),5,3.5,0,0,7);ctx.fill();
+  // body
+  ctx.beginPath();ctx.arc(e.x,y,16,0,7);ctx.fillStyle=e.color;ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=e.dark;ctx.stroke();
+  // belt / belly
+  ctx.beginPath();ctx.ellipse(e.x,y+8,9,6,0,0,7);ctx.fillStyle='rgba(255,255,255,.85)';ctx.fill();
+  // eyes by direction
+  let ex=0,ey=0;if(e.dir==='left')ex=-4;if(e.dir==='right')ex=4;if(e.dir==='up')ey=-3;if(e.dir==='down')ey=2;
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(e.x-6+ex,y-4+ey,4.6,0,7);ctx.arc(e.x+6+ex,y-4+ey,4.6,0,7);ctx.fill();
+  ctx.fillStyle='#14172a';ctx.beginPath();ctx.arc(e.x-6+ex*1.4,y-4+ey*1.4,2.2,0,7);ctx.arc(e.x+6+ex*1.4,y-4+ey*1.4,2.2,0,7);ctx.fill();
+  if(!e.isPlayer){ // angry brows + horns for enemies
+    ctx.strokeStyle='#14172a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(e.x-10,y-11+ey);ctx.lineTo(e.x-2,y-8+ey);ctx.moveTo(e.x+10,y-11+ey);ctx.lineTo(e.x+2,y-8+ey);ctx.stroke();
+    ctx.fillStyle=e.dark;ctx.beginPath();ctx.moveTo(e.x-13,y-10);ctx.lineTo(e.x-18,y-19);ctx.lineTo(e.x-7,y-15);ctx.closePath();ctx.moveTo(e.x+13,y-10);ctx.lineTo(e.x+18,y-19);ctx.lineTo(e.x+7,y-15);ctx.closePath();ctx.fill();
+  } else { // player cap
+    ctx.beginPath();ctx.arc(e.x,y-8,13,Math.PI,0);ctx.fillStyle='#ffcf3f';ctx.fill();ctx.fillStyle='#e63946';ctx.fillRect(e.x-14,y-10,28,4);
+  }
+  ctx.restore();
+  // name + hp
+  if(e.alive){
+    ctx.font='bold 9px Arial';ctx.textAlign='center';
+    ctx.fillStyle='rgba(0,0,0,.55)';const w=ctx.measureText(e.name).width+8;ctx.fillRect(e.x-w/2,e.y-36,w,12);
+    ctx.fillStyle=e.isPlayer?'#aee9ff':'#ffd6d6';ctx.fillText(e.name,e.x,e.y-27);
+    if(e.isPlayer&&e.hp>1){ctx.fillStyle='#ff4d6d';ctx.font='9px serif';ctx.fillText('♥'.repeat(e.hp),e.x,e.y+30);}
+  }
+}
+
+/* ---------- game flow ---------- */
+function startGame(){ac();reset();state='playing';$('startScreen').classList.add('hidden');$('endScreen').classList.add('hidden');$('pauseScreen').classList.add('hidden');toast('💣 Blast the crates — find the 3 enemies!');}
+function endGame(win,msg){
+  if(state==='ended')return;state='ended';
+  const bonus=win?Math.floor(timeLeft)*5+player.hp*100:0;if(win)score+=bonus;
+  $('endEmoji').textContent=win?'🏆':'💀';
+  $('endTitle').textContent=win?'🎉 YOU WIN!':'GAME OVER';
+  $('endTitle').style.color=win?'#ffd166':'#ff5a5a';
+  $('endText').innerHTML=(msg||(win?'All 3 enemies are toasted! The maze is yours.':''))+`<br><br>🏆 Final Score: <b style="color:#ffd166">${score}</b>${win?` &nbsp;·&nbsp; ⏱ Time bonus: <b style="color:#ffd166">+${bonus}</b>`:''} &nbsp;·&nbsp; Crates & enemies cleared!`;
+  $('endScreen').classList.remove('hidden');updateHUD();
+  if(win){beep(523,.12,'sine',.14);setTimeout(()=>beep(659,.12,'sine',.14),120);setTimeout(()=>beep(784,.25,'sine',.16),240);}
+}
+function togglePause(){
+  if(state==='playing'){state='paused';$('pauseScreen').classList.remove('hidden');}
+  else if(state==='paused'){state='playing';$('pauseScreen').classList.add('hidden');}
+}
+
+/* ---------- loop ---------- */
+function loop(ts){
+  const dt=Math.min(0.033,(ts-lastTime)/1000||0.016);lastTime=ts;
+  update(dt);draw();requestAnimationFrame(loop);
+}
+
+/* ---------- input ---------- */
+window.addEventListener('keydown',e=>{
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
+  keys[e.code]=true;
+  if(e.code==='Space'&&state==='playing'&&player.alive)placeBomb(player);
+  if(e.code==='KeyP')togglePause();
+  if(e.code==='KeyR'&&(state==='playing'||state==='paused'||state==='ended'))startGame();
+  if(e.code==='Enter'&&state!=='playing')startGame();
+});
+window.addEventListener('keyup',e=>keys[e.code]=false);
+$('startBtn').onclick=startGame;$('againBtn').onclick=startGame;$('restartBtn').onclick=startGame;
+$('pauseBtn').onclick=togglePause;$('resumeBtn').onclick=togglePause;
+$('soundBtn').onclick=()=>{soundOn=!soundOn;$('soundBtn').textContent=soundOn?'🔊 Sound: ON':'🔇 Sound: OFF';if(soundOn)sndPickup();};
+// touch
+document.querySelectorAll('.tbtn').forEach(b=>{
+  const set=e=>{e.preventDefault();touchDir=b.dataset.dir;};
+  b.addEventListener('touchstart',set,{passive:false});b.addEventListener('mousedown',set);
+  const clear=()=>{if(touchDir===b.dataset.dir)touchDir=null;};
+  b.addEventListener('touchend',clear);b.addEventListener('mouseup',clear);b.addEventListener('mouseleave',clear);
+});
+$('bombBtn').addEventListener('touchstart',e=>{e.preventDefault();if(state==='playing')placeBomb(player);},{passive:false});
+$('bombBtn').addEventListener('mousedown',()=>{if(state==='playing')placeBomb(player);});
+cvs.addEventListener('touchstart',()=>{if(state!=='playing')ac();},{passive:true});
+
+/* init preview behind start screen */
+reset();state='menu';requestAnimationFrame(loop);
+</script>
+</body>
+</html>
