@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PORTALIGHT — Sample Level 01: The Linking Test</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#070a12;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;color:#eaf2ff;user-select:none}
+  #c{position:fixed;inset:0;display:block}
+  /* ---------- HUD ---------- */
+  #hud{position:fixed;inset:0;pointer-events:none;z-index:5}
+  #cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:22px;height:22px}
+  #cross:before,#cross:after{content:'';position:absolute;background:rgba(255,255,255,.92);box-shadow:0 0 5px #000}
+  #cross:before{left:50%;top:0;width:2px;height:100%;transform:translateX(-50%)}
+  #cross:after{top:50%;left:0;height:2px;width:100%;transform:translateY(-50%)}
+  #crossDot{position:absolute;left:50%;top:50%;width:5px;height:5px;border-radius:50%;transform:translate(-50%,-50%);background:#fff;box-shadow:0 0 6px #7fd4ff}
+  #topbar{position:absolute;top:14px;left:50%;transform:translateX(-50%);text-align:center}
+  #title{font-size:15px;letter-spacing:.35em;font-weight:800;text-shadow:0 2px 10px #000}
+  #title b{color:#48b6ff}#title i{color:#ff9a3c;font-style:normal}
+  #level{font-size:11px;letter-spacing:.22em;color:#9fb6d8;margin-top:3px}
+  #objective{position:absolute;top:62px;left:50%;transform:translateX(-50%);max-width:680px;width:92%;text-align:center;background:rgba(8,14,28,.72);border:1px solid rgba(120,190,255,.28);border-radius:12px;padding:9px 16px;backdrop-filter:blur(6px)}
+  #objText{font-size:14px;line-height:1.45}
+  #hint{font-size:12px;color:#ffd58a;margin-top:3px;min-height:15px}
+  #status{position:absolute;left:16px;bottom:16px;display:flex;flex-direction:column;gap:8px}
+  .card{background:rgba(8,14,28,.75);border:1px solid rgba(140,190,255,.22);border-radius:12px;padding:10px 13px;backdrop-filter:blur(6px);min-width:225px}
+  .row{display:flex;align-items:center;gap:9px;font-size:13px;margin:4px 0}
+  .dot{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.5);flex:none}
+  .dot.blue{background:#1296ff;box-shadow:0 0 10px #1296ff}.dot.orange{background:#ff7d1a;box-shadow:0 0 10px #ff7d1a}
+  .dot.off{background:transparent;box-shadow:none;opacity:.55}
+  .pill{margin-left:auto;font-size:10px;font-weight:800;letter-spacing:.08em;padding:3px 7px;border-radius:99px;background:#263650;color:#a9c4e8}
+  .pill.ok{background:#0f6b4f;color:#a9ffe3}.pill.warn{background:#7a4b12;color:#ffe0ae}
+  #beamState b{color:#ffe98a}
+  #controls{position:absolute;right:16px;bottom:16px;text-align:right;font-size:12px;line-height:1.75;color:#c8daf5;background:rgba(8,14,28,.68);border:1px solid rgba(140,190,255,.18);border-radius:12px;padding:10px 14px;backdrop-filter:blur(6px)}
+  kbd{background:#1d2d49;border:1px solid #44618f;border-bottom-width:3px;border-radius:5px;padding:1px 6px;font-family:inherit;font-size:11px;color:#fff}
+  .blueTxt{color:#62c2ff;font-weight:700}.orangeTxt{color:#ffab5e;font-weight:700}
+  #toast{position:absolute;left:50%;bottom:118px;transform:translateX(-50%) translateY(10px);background:rgba(10,20,38,.9);border:1px solid rgba(140,210,255,.45);padding:9px 18px;border-radius:99px;font-size:13px;opacity:0;transition:.25s;white-space:nowrap}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  #vignette{position:absolute;inset:0;box-shadow:inset 0 0 140px rgba(0,0,0,.55)}
+  /* ---------- Overlays ---------- */
+  .overlay{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(10,22,44,.82),rgba(3,5,10,.96));backdrop-filter:blur(4px)}
+  .panel{max-width:640px;width:92%;text-align:center;background:rgba(10,18,34,.9);border:1px solid rgba(110,190,255,.35);border-radius:20px;padding:34px 38px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+  .panel h1{font-size:38px;letter-spacing:.14em}.panel h1 b{color:#48b6ff}.panel h1 i{color:#ff9a3c;font-style:normal}
+  .panel h2{font-size:12px;letter-spacing:.3em;color:#8fb4e2;margin:8px 0 16px}
+  .panel p{font-size:14.5px;line-height:1.65;color:#d4e5fb}
+  .diagram{display:flex;align-items:center;justify-content:center;gap:9px;margin:20px 0;font-size:12px;flex-wrap:wrap}
+  .node{border-radius:10px;padding:8px 11px;border:1px solid #3c5d8c;background:#12233f;font-weight:700}
+  .arrow{color:#ffe98a;font-size:18px}
+  .btn{pointer-events:auto;cursor:pointer;margin-top:22px;background:linear-gradient(180deg,#2ea8ff,#1173d6);border:1px solid #8fd4ff;color:#fff;font-size:16px;font-weight:800;letter-spacing:.08em;padding:13px 34px;border-radius:12px;box-shadow:0 8px 24px rgba(30,150,255,.35)}
+  .btn:hover{filter:brightness(1.12)}
+  .btn.orange{background:linear-gradient(180deg,#ff9d45,#e35f08);border-color:#ffc08a;box-shadow:0 8px 24px rgba(255,130,30,.3)}
+  .keys{display:grid;grid-template-columns:1fr 1fr;gap:5px 22px;text-align:left;font-size:13px;margin:18px auto 0;max-width:470px;color:#c8daf5}
+  #win{display:none}
+  #winStats{margin-top:14px;font-size:13px;color:#a9ffe3;line-height:1.7}
+  @media(max-width:700px){#controls{display:none}.panel{padding:24px 20px}.panel h1{font-size:28px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud">
+  <div id="vignette"></div>
+  <div id="cross"><div id="crossDot"></div></div>
+  <div id="topbar"><div id="title"><b>PORTA</b><i>LIGHT</i></div><div id="level">SAMPLE LEVEL 01 · THE LINKING TEST</div></div>
+  <div id="objective"><div id="objText">🎯 Redirect the beam into the <b style="color:#ffe98a">Receiver</b> to power the Exit.</div><div id="hint"></div></div>
+  <div id="status">
+    <div class="card">
+      <div class="row"><span class="dot blue off" id="dotB"></span> Blue Portal <span class="pill" id="pillB">NOT PLACED</span></div>
+      <div class="row"><span class="dot orange off" id="dotO"></span> Orange Portal <span class="pill" id="pillO">NOT PLACED</span></div>
+      <div class="row" id="beamState">⚡ Beam: <b id="beamTxt">SEARCHING…</b> <span class="pill" id="pillBeam">NO SIGNAL</span></div>
+    </div>
+  </div>
+  <div id="controls">
+    <kbd>W A S D</kbd> Move &nbsp; <kbd>Mouse</kbd> Look<br>
+    <span class="blueTxt">Left Click</span> Place <span class="blueTxt">BLUE</span> portal<br>
+    <span class="orangeTxt">Right Click</span> Place <span class="orangeTxt">ORANGE</span> portal<br>
+    <kbd>Space</kbd> Jump &nbsp; <kbd>Shift</kbd> Sprint &nbsp; <kbd>R</kbd> Clear portals
+  </div>
+  <div id="toast"></div>
+</div>
+
+<div class="overlay" id="start">
+  <div class="panel">
+    <h1><b>PORTA</b><i>LIGHT</i></h1>
+    <h2>SAMPLE LEVEL 01 · THE LINKING TEST</h2>
+    <p>A beam of light is firing across the chamber — but a solid barrier blocks it from the <b style="color:#ffe98a">Receiver</b>. Explore on foot, place a <span class="blueTxt">linked pair of portals</span> on flat surfaces, and bend the beam around the barrier. When the Receiver is powered, the Exit opens.</p>
+    <div class="diagram">
+      <span class="node">☀️ EMITTER</span><span class="arrow">━━▶</span>
+      <span class="node" style="border-color:#1296ff;color:#7cc9ff">◯ PORTAL IN</span><span class="arrow">⇢ link ⇢</span>
+      <span class="node" style="border-color:#ff7d1a;color:#ffb37c">◯ PORTAL OUT</span><span class="arrow">━━▶</span>
+      <span class="node" style="border-color:#ffe98a;color:#ffe98a">◎ RECEIVER</span><span class="arrow">▶</span>
+      <span class="node" style="border-color:#4dffb8;color:#a9ffe3">🚪 EXIT</span>
+    </div>
+    <div class="keys">
+      <span><kbd>W A S D</kbd> Move</span><span><kbd>Mouse</kbd> Look around</span>
+      <span><span class="blueTxt">Left Click</span> Blue portal</span><span><span class="orangeTxt">Right Click</span> Orange portal</span>
+      <span><kbd>Space</kbd> Jump · <kbd>Shift</kbd> Sprint</span><span><kbd>R</kbd> Clear both portals</span>
+    </div>
+    <button class="btn" id="playBtn">▶ &nbsp;CLICK TO ENTER THE CHAMBER</button>
+    <p style="font-size:12px;color:#7f9cc4;margin-top:12px">Portals only stick to flat surfaces. The beam enters one portal and exits the other — try one on each side of the barrier!</p>
+  </div>
+</div>
+
+<div class="overlay" id="win">
+  <div class="panel">
+    <h1 style="font-size:32px">✨ <span style="color:#4dffb8">RECEIVER POWERED!</span></h1>
+    <h2>LEVEL COMPLETE</h2>
+    <p>You linked the portals, bent the beam around the barrier, and opened the exit. That's the core loop: <b>read the room → test a placement → revise until the light connects.</b></p>
+    <div id="winStats"></div>
+    <button class="btn orange" id="againBtn">↻ &nbsp;PLAY AGAIN</button>
+  </div>
+</div>
+
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+/* ============================================================ CORE */
+const canvas=document.getElementById('c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05;
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x0a101e);
+scene.fog=new THREE.Fog(0x0a101e,30,70);
+
+const camera=new THREE.PerspectiveCamera(74,innerWidth/innerHeight,.1,120);
+const player={pos:new THREE.Vector3(-13,1.7,5),vel:new THREE.Vector3(),yaw:Math.PI/2*0+ -0.0,pitch:0,onGround:true};
+// face east (+X) at spawn
+player.yaw=-Math.PI/2; // with forward formula below, yaw=-PI/2 -> looking +X? verified in move code
+camera.position.copy(player.pos);
+
+scene.add(new THREE.AmbientLight(0x8fb4ff,.55));
+const sun=new THREE.DirectionalLight(0xfff2d8,1.6);
+sun.position.set(8,18,6); sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-22;sun.shadow.camera.right=22;sun.shadow.camera.top=22;sun.shadow.camera.bottom=-22;sun.shadow.camera.far=50;
+scene.add(sun);
+[[-12,-6],[12,-6],[-12,7],[12,7],[0,0]].forEach(([x,z])=>{
+  const p=new THREE.PointLight(0x9fd0ff,.8,18); p.position.set(x,5.8,z); scene.add(p);
+});
+
+/* ============================================================ TEXTURES */
+function gridTex(base,line,rep=6){
+  const cv=document.createElement('canvas'); cv.width=cv.height=256;
+  const g=cv.getContext('2d'); g.fillStyle=base; g.fillRect(0,0,256,256);
+  g.strokeStyle=line; g.lineWidth=3; g.strokeRect(0,0,256,256);
+  g.lineWidth=1; g.globalAlpha=.5; g.beginPath(); g.moveTo(128,0);g.lineTo(128,256);g.moveTo(0,128);g.lineTo(256,128);g.stroke();
+  // subtle noise
+  g.globalAlpha=.06; for(let i=0;i<600;i++){g.fillStyle=Math.random()>.5?'#fff':'#000';g.fillRect(Math.random()*256,Math.random()*256,3,3);}
+  const t=new THREE.CanvasTexture(cv); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(rep,rep); t.colorSpace=THREE.SRGBColorSpace; return t;
+}
+const wallMat =new THREE.MeshStandardMaterial({map:gridTex('#2a3a58','#4a6aa0',8),roughness:.85,metalness:.1});
+const wallMat2=new THREE.MeshStandardMaterial({map:gridTex('#33455f','#58789f',4),roughness:.85,metalness:.1});
+const floorMat=new THREE.MeshStandardMaterial({map:gridTex('#1c2739','#3b587f',10),roughness:.7,metalness:.25});
+const barrierMat=new THREE.MeshStandardMaterial({map:gridTex('#4a3450','#9a6ab0',5),roughness:.8,metalness:.15,color:0xd8b8ff});
+const crateMat =new THREE.MeshStandardMaterial({map:gridTex('#5a4326','#c99a4d',2),roughness:.9});
+const darkMat  =new THREE.MeshStandardMaterial({color:0x182238,roughness:.6,metalness:.5});
+
+/* ============================================================ LEVEL GEOMETRY */
+const placeables=[];   // meshes portals can stick to
+const occluders=[];    // meshes that block the beam
+const colliders=[];    // AABBs {min,max} for player
+function addBox(w,h,d,mat,x,y,z,opts={}){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+  m.position.set(x,y,z); m.castShadow=true; m.receiveShadow=true; scene.add(m);
+  if(opts.placeable!==false){placeables.push(m);}
+  if(opts.occlude!==false){occluders.push(m);}
+  if(opts.collide!==false){
+    colliders.push({min:new THREE.Vector3(x-w/2,y-h/2,z-d/2),max:new THREE.Vector3(x+w/2,y+h/2,z+d/2)});
+  }
+  return m;
+}
+// Floor & ceiling
+addBox(34,.4,22,floorMat,0,-.2,0,{collide:false});
+addBox(34,.4,22,darkMat,0,7.2,0,{collide:false});
+// Outer walls (N z=-10, S z=+10, W x=-16, E x=+16)
+addBox(34,7,.5,wallMat,0,3.5,-10.25);
+addBox(34,7,.5,wallMat,0,3.5, 10.25);
+addBox(.5,7,22,wallMat,-16.25,3.5,0);
+addBox(.5,7,22,wallMat, 16.25,3.5,0);
+// CENTRAL BARRIER — blocks the beam; doorway gap at z = 6..10 lets the PLAYER walk through
+const barrier=addBox(1,6,16,barrierMat,0,3,-2); // x -0.5..0.5, z -10..6
+// barrier trim glow
+const trim=new THREE.Mesh(new THREE.BoxGeometry(1.1,.18,16.1),new THREE.MeshBasicMaterial({color:0xc07aff}));
+trim.position.set(0,6.05,-2); scene.add(trim);
+// doorway sign
+// Crates (extra flat surfaces to experiment with)
+addBox(2,2,2,crateMat,-9,1,7.5); addBox(2,2,2,crateMat,-9,1,5.4); addBox(1.6,1.6,1.6,crateMat,-9,2.8,6.4);
+addBox(2,2,2,crateMat, 9,1,-7);  addBox(2,2,2,crateMat,11.5,1,7); addBox(1.6,1.6,1.6,crateMat,6,1,4);
+addBox(2.4,3.4,2.4,wallMat2, 8,1.7,-3.5); // pillar east side
+addBox(2.4,3.4,2.4,wallMat2,-8,1.7,-7);   // pillar west side
+
+/* ---------- Emitter (beam source) on west wall, firing +X at z=-4 ---------- */
+const SRC=new THREE.Vector3(-15.15,3,-4), SRC_DIR=new THREE.Vector3(1,0,0);
+const emitter=new THREE.Group(); emitter.position.set(-15.9,3,-4); scene.add(emitter);
+const emBody=new THREE.Mesh(new THREE.BoxGeometry(1,1.6,1.6),new THREE.MeshStandardMaterial({color:0x35465f,roughness:.4,metalness:.7}));
+emBody.castShadow=true; emitter.add(emBody); occluders.push(emBody);
+const emLens=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.25,24),new THREE.MeshBasicMaterial({color:0xffe98a}));
+emLens.rotation.z=Math.PI/2; emLens.position.x=.55; emitter.add(emLens);
+const emLight=new THREE.PointLight(0xffd76a,1.6,7); emLight.position.set(-14.8,3,-4); scene.add(emLight);
+colliders.push({min:new THREE.Vector3(-16.2,2,-4.9),max:new THREE.Vector3(-15,4,-3.1)});
+
+/* ---------- Receiver on east wall at z=+4, facing -X ---------- */
+const receiver=new THREE.Group(); receiver.position.set(15.6,3,4); scene.add(receiver);
+const recBody=new THREE.Mesh(new THREE.BoxGeometry(1,1.9,1.9),new THREE.MeshStandardMaterial({color:0x35465f,roughness:.4,metalness:.7}));
+recBody.castShadow=true; receiver.add(recBody); occluders.push(recBody);
+const recMat=new THREE.MeshStandardMaterial({color:0x332f1a,emissive:0xffc93c,emissiveIntensity:.15,roughness:.3});
+const recTarget=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.22,28),recMat);
+recTarget.rotation.z=Math.PI/2; recTarget.position.x=-.55; recTarget.userData.isReceiver=true; receiver.add(recTarget);
+const recRingMat=new THREE.MeshBasicMaterial({color:0x776622});
+const recRing=new THREE.Mesh(new THREE.TorusGeometry(.78,.06,10,36),recRingMat);
+recRing.rotation.y=Math.PI/2; recRing.position.x=-.6; receiver.add(recRing);
+const recLight=new THREE.PointLight(0xffc93c,.7,8); recLight.position.set(14.6,3,4); scene.add(recLight);
+colliders.push({min:new THREE.Vector3(15,2,3.1),max:new THREE.Vector3(16.2,4,4.9)});
+
+/* ---------- Exit door on north wall (z=-10) at x=8 ---------- */
+const exitGroup=new THREE.Group(); exitGroup.position.set(8,0,-9.9); scene.add(exitGroup);
+const doorMat=new THREE.MeshStandardMaterial({color:0x1d4d3a,emissive:0x18ff9a,emissiveIntensity:.12,roughness:.35,metalness:.6});
+const door=new THREE.Mesh(new THREE.BoxGeometry(3,4.6,.3),doorMat); door.position.y=2.3; door.castShadow=true; exitGroup.add(door);
+const doorFrame=new THREE.Mesh(new THREE.BoxGeometry(3.6,5.2,.18),new THREE.MeshStandardMaterial({color:0x90a8c8,roughness:.4,metalness:.7}));
+doorFrame.position.set(0,2.5,-.1); exitGroup.add(doorFrame);
+const exitGlowMat=new THREE.MeshBasicMaterial({color:0x0a3d28,transparent:true,opacity:.85});
+const exitGlow=new THREE.Mesh(new THREE.PlaneGeometry(2.8,4.4),exitGlowMat); exitGlow.position.set(0,2.3,-.05); exitGroup.add(exitGlow);
+const exitLight=new THREE.PointLight(0x2bff9d,.5,7); exitLight.position.set(8,2.5,-8.6); scene.add(exitLight);
+const exitCollider={min:new THREE.Vector3(6.4,0,-10.4),max:new THREE.Vector3(9.6,5,-9.6)};
+colliders.push(exitCollider);
+// floor decals / guide stripes
+function stripe(x,z,rot,color){
+  const s=new THREE.Mesh(new THREE.PlaneGeometry(3.4,.28),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.65}));
+  s.rotation.x=-Math.PI/2; s.rotation.z=rot; s.position.set(x,.02,z); scene.add(s);
+}
+for(let i=0;i<5;i++){ stripe(-13+i*2.6,-4,0,0xffd76a); stripe(13-i*2.6,4,0,0x776622); }
+stripe(8,-7.6,Math.PI/2,0x18ff9a); stripe(8,-5.4,Math.PI/2,0x18ff9a);
+
+// Signs (canvas sprites)
+function makeSign(text,color='#cfe4ff',w=512){
+  const cv=document.createElement('canvas'); cv.width=w; cv.height=128; const g=cv.getContext('2d');
+  g.fillStyle='rgba(6,12,24,.85)'; g.fillRect(0,0,w,128); g.strokeStyle=color; g.lineWidth=5; g.strokeRect(6,6,w-12,116);
+  g.fillStyle=color; g.font='bold 44px system-ui'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(text,w/2,66);
+  const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace;
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true})); s.scale.set(4.4,1.1,1); return s;
+}
+const s1=makeSign('☀ EMITTER','#ffe98a'); s1.position.set(-15.2,5.2,-4); scene.add(s1);
+const s2=makeSign('◎ RECEIVER','#ffe98a'); s2.position.set(15.2,5.4,4); scene.add(s2);
+const s3=makeSign('🚪 EXIT — LOCKED','#ff7d7d'); s3.position.set(8,5.9,-9.4); scene.add(s3);
+let exitSign=s3;
+const s4=makeSign('◯ BARRIER — BEAM BLOCKED','#e0b0ff'); s4.position.set(-.8,6.7,0); s4.rotation.y=0; scene.add(s4);
+const s5=makeSign('→ DOORWAY →','#9fd0ff'); s5.position.set(-1.6,2.6,8); scene.add(s5);
+
+/* ============================================================ PORTALS */
+function portalMesh(color){
+  const grp=new THREE.Group();
+  const frame=new THREE.Mesh(new THREE.TorusGeometry(.95,.09,12,48),new THREE.MeshBasicMaterial({color}));
+  frame.scale.set(1,1.35,1); grp.add(frame);
+  const discMat=new THREE.MeshBasicMaterial({color,transparent:true,opacity:.38,side:THREE.DoubleSide,depthWrite:false});
+  const disc=new THREE.Mesh(new THREE.CircleGeometry(.92,40),discMat);
+  disc.scale.set(1,1.35,1); disc.userData.isPortalDisc=true; grp.add(disc);
+  const inner=new THREE.Mesh(new THREE.RingGeometry(.55,.9,40),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.35,side:THREE.DoubleSide}));
+  inner.scale.set(1,1.35,1); inner.position.z=.01; grp.add(inner);
+  grp.userData={frame,disc,inner,discMat};
+  grp.visible=false; scene.add(grp); return grp;
+}
+const portals={
+  blue:  {mesh:portalMesh(0x22a6ff), placed:false, normal:new THREE.Vector3(0,0,1), color:0x22a6ff},
+  orange:{mesh:portalMesh(0xff7d1a), placed:false, normal:new THREE.Vector3(0,0,1), color:0xff7d1a},
+};
+portals.blue.mesh.userData.disc.userData.portalKey='blue';
+portals.orange.mesh.userData.disc.userData.portalKey='orange';
+const portalDiscs=[portals.blue.mesh.userData.disc,portals.orange.mesh.userData.disc];
+
+// Ghost preview
+const ghost=portalMesh(0xffffff); ghost.visible=false; ghost.traverse(o=>{if(o.material){o.material=o.material.clone();o.material.opacity=.35;}});
+scene.remove(ghost); scene.add(ghost); // keep in scene
+ghost.userData.disc.userData.isPortalDisc=false;
+
+function orientPortal(grp,point,normal,camForward){
+  grp.position.copy(point).addScaledVector(normal,.06);
+  // Build basis: Z = normal. Up = world-up unless surface is floor/ceiling.
+  const z=normal.clone();
+  let up=new THREE.Vector3(0,1,0);
+  if(Math.abs(z.dot(up))>.9){ up=camForward.clone().negate(); up.y=0; if(up.lengthSq()<.01)up.set(0,0,-1); up.normalize(); if(Math.abs(z.y)>0&&z.y<0)up.negate(); }
+  const x=new THREE.Vector3().crossVectors(up,z).normalize();
+  const y=new THREE.Vector3().crossVectors(z,x).normalize();
+  const m=new THREE.Matrix4().makeBasis(x,y,z);
+  grp.quaternion.setFromRotationMatrix(m);
+}
+function placePortal(key,point,normal){
+  const p=portals[key], other=portals[key==='blue'?'orange':'blue'];
+  // don't stack both portals on (almost) the same spot
+  if(other.placed && other.mesh.position.distanceTo(point)<1.2){ toast('⚠️ Too close to the other portal — give the link some room!'); return; }
+  orientPortal(p.mesh,point,normal,camera.getWorldDirection(new THREE.Vector3()));
+  p.normal.copy(normal); p.placed=true; p.mesh.visible=true; p.mesh.scale.setScalar(.2);
+  beep(key==='blue'?740:520,.09,'sine',.15); setTimeout(()=>beep(key==='blue'?990:700,.12,'sine',.12),60);
+  toast(key==='blue'?'🔵 Blue portal placed':'🟠 Orange portal placed');
+  updateHUD();
+}
+
+/* ============================================================ BEAM */
+const beamGroup=new THREE.Group(); scene.add(beamGroup);
+const beamSegs=[];
+function getBeamSeg(){
+  const g=new THREE.Group();
+  const core=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,1,10),new THREE.MeshBasicMaterial({color:0xfff6c8}));
+  const glow=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,1,10),new THREE.MeshBasicMaterial({color:0xffc93c,transparent:true,opacity:.35,depthWrite:false}));
+  g.add(core,glow); beamGroup.add(g); beamSegs.push(g); return g;
+}
+const hitSphere=new THREE.Mesh(new THREE.SphereGeometry(.16,14,14),new THREE.MeshBasicMaterial({color:0xffe98a}));
+hitSphere.visible=false; scene.add(hitSphere);
+const hitLight=new THREE.PointLight(0xffd76a,0,6); scene.add(hitLight);
+
+const beamRay=new THREE.Raycaster(); beamRay.far=80;
+let beamPowered=false, beamThroughPortal=false;
+
+function computeBeam(){
+  // clear
+  beamSegs.forEach(s=>s.visible=false); let segIdx=0;
+  const targets=[...occluders,...portalDiscs.filter(d=>portals[d.userData.portalKey].placed),recTarget];
+  let origin=SRC.clone(), dir=SRC_DIR.clone();
+  let powered=false, through=false, lastPoint=null;
+  for(let hop=0;hop<10;hop++){
+    beamRay.set(origin,dir); beamRay.far=80;
+    const hits=beamRay.intersectObjects(targets,false);
+    const hit=hits[0];
+    const end=hit?hit.point.clone():origin.clone().addScaledVector(dir,40);
+    // draw segment
+    if(end.distanceTo(origin)>.05){
+      const s=segIdx<beamSegs.length?beamSegs[segIdx]:getBeamSeg(); segIdx++;
+      const len=origin.distanceTo(end);
+      s.visible=true; s.position.copy(origin).lerp(end,.5);
+      s.scale.set(1,len,1);
+      s.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.clone());
+    }
+    lastPoint=end;
+    if(!hit) break;
+    if(hit.object.userData.isReceiver){ powered=true; break; }
+    if(hit.object.userData.isPortalDisc){
+      const key=hit.object.userData.portalKey, entry=portals[key], exit=portals[key==='blue'?'orange':'blue'];
+      if(!exit.placed) break; // fizzles into unlinked portal
+      through=true;
+      // Portal transform: rotate direction by (exit * flip180Y * entry^-1)
+      const flip=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI);
+      const q=exit.mesh.quaternion.clone().multiply(flip).multiply(entry.mesh.quaternion.clone().invert());
+      dir=dir.clone().applyQuaternion(q).normalize();
+      origin=exit.mesh.position.clone().addScaledVector(exit.normal,.22);
+      continue;
+    }
+    break; // hit a wall
+  }
+  hitSphere.visible=!!lastPoint; if(lastPoint){hitSphere.position.copy(lastPoint); hitLight.position.copy(lastPoint); hitLight.intensity=powered?2.2:1;}
+  if(powered!==beamPowered){ beamPowered=powered; onPowerChange(); }
+  beamThroughPortal=through;
+  return powered;
+}
+function onPowerChange(){
+  if(beamPowered){
+    beep(523,.12,'sine',.15); setTimeout(()=>beep(659,.12,'sine',.15),110); setTimeout(()=>beep(784,.25,'sine',.16),220);
+    toast('⚡ RECEIVER POWERED — the Exit is opening!');
+    scene.remove(exitSign); exitSign=makeSign('🚪 EXIT — OPEN','#4dffb8'); exitSign.position.set(8,5.9,-9.4); scene.add(exitSign);
+    // exit door stops being a collider once open (animated in tick)
+    const i=colliders.indexOf(exitCollider); if(i>=0)colliders.splice(i,1);
+  } else {
+    scene.remove(exitSign); exitSign=makeSign('🚪 EXIT — LOCKED','#ff7d7d'); exitSign.position.set(8,5.9,-9.4); scene.add(exitSign);
+    if(colliders.indexOf(exitCollider)<0) colliders.push(exitCollider);
+  }
+  updateHUD();
+}
+
+/* ============================================================ AUDIO (tiny synth) */
+let AC=null;
+function beep(f,d=.1,type='sine',v=.12){
+  try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    const o=AC.createOscillator(),g=AC.createGain(); o.type=type;o.frequency.value=f;
+    g.gain.setValueAtTime(v,AC.currentTime); g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);
+    o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime+d);}catch(e){}
+}
+
+/* ============================================================ INPUT / PLAYER */
+const keys={}; let locked=false, startedAt=performance.now(), won=false, placements=0;
+addEventListener('keydown',e=>{keys[e.code]=true; if(e.code==='KeyR'&&locked){clearPortals();}});
+addEventListener('keyup',e=>keys[e.code]=false);
+document.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===canvas;});
+document.addEventListener('mousemove',e=>{
+  if(!locked)return;
+  player.yaw-=e.movementX*.0022; player.pitch-=e.movementY*.0022;
+  player.pitch=Math.max(-1.45,Math.min(1.45,player.pitch));
+});
+const aimRay=new THREE.Raycaster(); aimRay.far=16;
+function aimHit(){
+  aimRay.setFromCamera({x:0,y:0},camera);
+  const hits=aimRay.intersectObjects(placeables,false);
+  if(!hits.length) return null;
+  const h=hits[0];
+  const n=h.face.normal.clone().transformDirection(h.object.matrixWorld).normalize();
+  return {point:h.point,normal:n};
+}
+canvas.addEventListener('mousedown',e=>{
+  if(!locked||won)return;
+  const hit=aimHit(); if(!hit){toast('✖ No flat surface in range — aim at a wall, floor or crate.');return;}
+  if(e.button===0){placePortal('blue',hit.point,hit.normal);placements++;}
+  if(e.button===2){placePortal('orange',hit.point,hit.normal);placements++;}
+});
+function clearPortals(){
+  portals.blue.placed=portals.orange.placed=false;
+  portals.blue.mesh.visible=portals.orange.mesh.visible=false;
+  if(beamPowered){beamPowered=false;}
+  toast('🧹 Portals cleared'); beep(300,.15,'triangle',.12); updateHUD();
+}
+document.getElementById('playBtn').onclick=()=>{document.getElementById('start').style.display='none';canvas.requestPointerLock();startedAt=performance.now();beep(660,.1,'sine',.1);};
+document.getElementById('againBtn').onclick=()=>location.reload();
+canvas.addEventListener('click',()=>{if(!locked&&!won&&document.getElementById('start').style.display==='none')canvas.requestPointerLock();});
+
+/* ---------- HUD ---------- */
+const $=id=>document.getElementById(id);
+let toastTimer=null;
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2600);}
+function updateHUD(){
+  const b=portals.blue.placed,o=portals.orange.placed;
+  $('dotB').className='dot blue'+(b?'':' off'); $('dotO').className='dot orange'+(o?'':' off');
+  $('pillB').textContent=b?'PLACED ✓':'NOT PLACED'; $('pillB').className='pill'+(b?' ok':'');
+  $('pillO').textContent=o?'PLACED ✓':'NOT PLACED'; $('pillO').className='pill'+(o?' ok':'');
+  $('beamTxt').textContent=beamPowered?'POWERING RECEIVER ⚡':(beamThroughPortal?'THROUGH PORTAL — MISSING RECEIVER':'BLOCKED / NOT CONNECTED');
+  $('pillBeam').textContent=beamPowered?'EXIT OPEN':'NO SIGNAL'; $('pillBeam').className='pill'+(beamPowered?' ok':' warn');
+  $('hint').textContent=
+    beamPowered?'✅ Exit open! Head to the green EXIT door on the north wall.':
+    !b&&!o?'💡 Aim at the barrier face where the beam hits it and place a portal there — then walk through the doorway (far right) and place the other portal so the beam exits toward the Receiver.':
+    b^o?'💡 One portal placed. Place the second one — the beam exits it in the direction that surface faces.':
+    beamThroughPortal?'💡 The beam is travelling through your link but missing the Receiver. Move the EXIT portal so it fires straight into the gold ◎ target.':
+    '💡 Both portals placed, but the beam isn\'t reaching one of them. Put a portal directly in the beam\'s path.';
+}
+
+/* ---------- Movement & collision ---------- */
+function collides(px,py,pz){
+  const r=.42;
+  for(const c of colliders){
+    if(px+r>c.min.x&&px-r<c.max.x&&pz+r>c.min.z&&pz-r<c.max.z&&py<c.max.y&&py+1.7>c.min.y) return true;
+  }
+  return false;
+}
+const clock=new THREE.Clock();
+let doorOpen=0, elapsed=0;
+function tick(){
+  requestAnimationFrame(tick);
+  const dt=Math.min(clock.getDelta(),.05); elapsed+=dt;
+  // --- movement
+  const speed=(keys.ShiftLeft||keys.ShiftRight)?7.2:4.4;
+  const fwd=new THREE.Vector3(-Math.sin(player.yaw),0,-Math.cos(player.yaw));
+  const right=new THREE.Vector3(-fwd.z,0,fwd.x);
+  // NOTE: yaw=-PI/2 gives fwd=(1,0,0)?? sin(-PI/2)=-1 -> -sin=1 ✓ looking +X at spawn
+  const wish=new THREE.Vector3();
+  if(locked&&!won){
+    if(keys.KeyW)wish.add(fwd); if(keys.KeyS)wish.sub(fwd);
+    if(keys.KeyD)wish.add(right); if(keys.KeyA)wish.sub(right);
+  }
+  if(wish.lengthSq()>0)wish.normalize().multiplyScalar(speed);
+  player.vel.x=wish.x; player.vel.z=wish.z;
+  if(locked&&keys.Space&&player.onGround){player.vel.y=7.4;player.onGround=false;}
+  player.vel.y-=20*dt;
+  // axis-separated collision
+  let nx=player.pos.x+player.vel.x*dt;
+  if(!collides(nx,player.pos.y-1.7,player.pos.z))player.pos.x=nx;
+  let nz=player.pos.z+player.vel.z*dt;
+  if(!collides(player.pos.x,player.pos.y-1.7,nz))player.pos.z=nz;
+  player.pos.y+=player.vel.y*dt;
+  if(player.pos.y<=1.7){player.pos.y=1.7;player.vel.y=0;player.onGround=true;}
+  player.pos.x=THREE.MathUtils.clamp(player.pos.x,-15.4,15.4);
+  player.pos.z=THREE.MathUtils.clamp(player.pos.z,-9.4,9.4);
+  camera.position.copy(player.pos);
+  camera.rotation.set(0,0,0); camera.rotateY(player.yaw); camera.rotateX(player.pitch);
+  // subtle head-bob
+  if(wish.lengthSq()>0&&player.onGround)camera.position.y+=Math.sin(elapsed*10)*.035;
+
+  // --- ghost preview
+  if(locked&&!won){
+    const hit=aimHit();
+    if(hit){ghost.visible=true;orientPortal(ghost,hit.point,hit.normal,camera.getWorldDirection(new THREE.Vector3()));ghost.position.addScaledVector(hit.normal,.02);}
+    else ghost.visible=false;
+  } else ghost.visible=false;
+
+  // --- portal idle animation
+  for(const k of['blue','orange']){
+    const p=portals[k];
+    if(p.placed&&p.mesh.scale.x<1)p.mesh.scale.setScalar(Math.min(1,p.mesh.scale.x+dt*5));
+    if(p.placed){p.mesh.userData.inner.rotation.z+=dt*1.5;p.mesh.userData.discMat.opacity=.3+Math.sin(elapsed*4)*.1;}
+  }
+  ghost.userData.inner.rotation.z+=dt*2;
+
+  // --- beam & devices
+  computeBeam();
+  recRing.rotation.x+=dt*(beamPowered?4:.6);
+  recMat.emissiveIntensity=beamPowered?2.2+Math.sin(elapsed*8)*.5:.15;
+  recLight.intensity=beamPowered?2.4:.7;
+  recRingMat.color.setHex(beamPowered?0xffc93c:0x776622);
+  exitGlowMat.color.setHex(beamPowered?0x2bff9d:0x0a3d28);
+  doorOpen=THREE.MathUtils.clamp(doorOpen+(beamPowered?dt:-dt)*.7,0,1);
+  door.position.y=2.3+doorOpen*4.4;
+  doorMat.emissiveIntensity=.12+doorOpen*.8;
+  exitLight.intensity=.5+doorOpen*2;
+  // flicker emitter
+  emLens.material.color.setHSL(.13,1,.6+Math.sin(elapsed*13)*.08);
+
+  // --- win check: stand in front of open exit
+  if(!won&&doorOpen>.8){
+    const d=Math.hypot(player.pos.x-8,player.pos.z-(-8.6));
+    if(d<1.6){
+      won=true; document.exitPointerLock();
+      const secs=Math.round((performance.now()-startedAt)/1000);
+      $('winStats').innerHTML=`⏱ Time: <b>${secs}s</b> &nbsp;·&nbsp; 🌀 Portals placed: <b>${placements}</b><br>Try beating it with fewer placements — or find a different route for the beam!`;
+      $('win').style.display='flex'; beep(784,.15,'sine',.15); setTimeout(()=>beep(1046,.3,'sine',.15),150);
+    }
+  }
+  updateHUDLight();
+  renderer.render(scene,camera);
+}
+let hudTick=0;
+function updateHUDLight(){ if(++hudTick%20===0) updateHUD(); }
+updateHUD();
+tick();
+
+addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
