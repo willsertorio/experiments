@@ -275,6 +275,7 @@ table.runs td, table.runs th { text-align: left; }
 .chips i { flex: 1; }
 .pre { white-space: pre-wrap; font-size: 13px; line-height: 1.55; color: #A3A3A3; overflow-wrap: anywhere; }
 .acc summary .t.layer { color: #3FD0E8; }
+a.btn { display: inline-block; text-decoration: none; white-space: nowrap; }
 .flowfig { margin: 12px 0 0; max-width: 860px; }
 .flow { display: block; width: 100%; height: auto; font-family: "Geist", system-ui, sans-serif; }
 .flow .ft { font-size: 23px; font-weight: 600; }
